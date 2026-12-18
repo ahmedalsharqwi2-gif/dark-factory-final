@@ -80,17 +80,20 @@ factory on free keys, and it is visible in the room.
 ## Where it stands
 
 Honest numbers, from the final run in room `07a9f2fd` on 18 December 2026, against the official
-harness (`python -m harness run --track exposure --stage 1 --base-url ...`):
+harness (`python -m harness run --track exposure --stage 1 --base-url ...`), measured on the head of
+the branch:
 
-- **1 of the 8 stage-1 checks passes.** `GET /health` answers 200, `POST /_test/reset` answers 204 and
-  clears state, and `POST /releases` answers `401 unauthenticated` with the specified error body.
-- The rest fail with 404 on routes the band had not written when the free-tier ceiling stopped it:
-  `POST /advisories`, `POST /advisories/{id}/exploited`, `POST /deployments/{id}/changes`,
-  `POST /deployments/{id}/scans`, `POST /plans`, `GET /exposures`, `GET /summary`, and
-  `POST /tokens` answers 422 where the specification wants a new feed token.
+- **7 of the 8 stage-1 checks pass.** The first measurement of the same branch, before the band had
+  written the routes, was 1 of 8; the commits below are what moved it.
+- The one that still fails is `test_a_small_quarter_adds_up`: `GET /exposures` lists a row that is no
+  longer open on the requested day, so the open set and the listed set disagree at day 4.
+- `GET /health` answers 200, `POST /_test/reset` answers 204 and clears state, `POST /releases` answers
+  `401 unauthenticated` with the specified error body, and the token, advisory, deployment, scan,
+  exposure, plan and summary routes all answer.
 - The commits are real and each one was checked with the gate script before it was accepted. The
   Auditor rejected the first revision (`self.wfile.read` instead of `self.rfile.read`) with the exact
-  traceback and the failing request; the fix came back through the room and was re-verified.
+  traceback and the failing request; the fix came back through the room and was re-verified and
+  accepted at `8f744e0`. Every later item came back through the room the same way.
 
 ### What limits it
 
