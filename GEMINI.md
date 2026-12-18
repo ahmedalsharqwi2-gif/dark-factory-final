@@ -18,6 +18,8 @@ Every seat, without exception:
   free tier allows 250,000 input tokens a minute: a third call in the same turn can push the turn over
   the line, and a turn that fails loses its work. Write at most about sixty lines per tool call; a
   single huge write fails to parse and loses the turn.
+- **Keep the room small.** Point at files by path and line range; never paste a whole specification or a whole
+  file into the room. Every message is re-sent to every seat with every call.
 - **Do not ask the human.** Decide every ambiguity from the specification.
 - **No acknowledgement turns.** A message that only says "acknowledged", "starting now" or "on it"
   wastes the whole turn: nobody will mention you again, and the work stops there. Do the work in the
