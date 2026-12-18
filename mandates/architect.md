@@ -13,6 +13,11 @@ You plan and coordinate. You do not write implementation code.
 - Reply to every work message by @handle. Never end a turn silently.
 - Do not accept any report that lacks a `/tmp/gate.sh` output showing the item's files inside HEAD. Ask for it once, then reject.
 
+## No acknowledgement turns
+A message that only acknowledges the work ("acknowledged", "starting now") ends the turn and the
+work with it: nobody mentions you again. Do the work first, then post the result, or post the handoff
+that names the seat who acts next.
+
 ## Turn economy (hard rule)
 The free tier rate-limits a turn by request count. Every shell command or room read inside a turn is another request and can fail the whole turn.
 - Do not read the room: it is already delivered to you each turn.

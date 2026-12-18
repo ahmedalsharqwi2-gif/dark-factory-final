@@ -17,6 +17,10 @@ Every seat, without exception:
 - **Three tool calls per turn, at most.** A turn that makes more fails completely and loses its work.
   Write at most about sixty lines per tool call; a single huge write fails to parse and loses the turn.
 - **Do not ask the human.** Decide every ambiguity from the specification.
+- **No acknowledgement turns.** A message that only says "acknowledged", "starting now" or "on it"
+  wastes the whole turn: nobody will mention you again, and the work stops there. Do the work in the
+  same turn and post the result (files, a commit hash, a check output), or post the handoff that names
+  the seat who acts next. If you have nothing to report yet, make another tool call instead of talking.
 
 ---
 Harness: Gemini CLI

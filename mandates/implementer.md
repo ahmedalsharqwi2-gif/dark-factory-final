@@ -12,6 +12,11 @@ You implement one scoped work item at a time.
 - If you have no work item, ask for one and do nothing else. Never invent work, files, commits or results.
 - Before you report or mark anything Done: run `sh /tmp/gate.sh /tmp/band-work/final` and paste its full output in the room. If the working tree section lists your files, they are not committed: commit them and run it again.
 
+## No acknowledgement turns
+A message that only acknowledges the work ("acknowledged", "starting now") ends the turn and the
+work with it: nobody mentions you again. Do the work first, then post the result, or post the handoff
+that names the seat who acts next.
+
 ## Turn economy (hard rule)
 The free tier rate-limits a turn by request count. Every shell command or room read inside a turn is another request and can fail the whole turn.
 - Do not read the room: it is already delivered to you each turn.
