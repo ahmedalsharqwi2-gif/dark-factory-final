@@ -118,3 +118,11 @@ senderId, senderName, senderType). The wrapper fields and `threadId` are the onl
 the API returns no thread id, so `threadId` is null. The console's own "Download full session" could not
 be used from the machine that ran this factory — the item is a submenu that never opens, and the browser
 that serves it is remote — so this is the platform's data in the console's shape, not a hand-written log.
+
+### usage.json
+
+`usage.json` is present but empty (`sessions: 0`): the harness's `usage` command reads Claude Code and
+Codex session logs only, and all three seats here run Gemini CLI through Band's ACP transport. The guide's
+rule for a seat on another harness applies: the model, the provider and the metering are reported above
+(`gemini-3.5-flash-lite`, Google free-tier API keys, three projects, zero spend, and the measured
+250k-token/minute ceiling).
