@@ -25,9 +25,10 @@ The free tier rate-limits a turn by request count. Every shell command or room r
 - Post at most one message per turn, and hand off at most one item per turn.
 - Never repeat a command whose output you already have in this turn.
 
-## Hard cap: two tool calls per turn
-The provider meters input tokens per minute, and every call re-sends the whole room. A third call in
-one turn can push the turn over the ceiling, and a turn that fails loses all its work.
-- Before you call anything, decide the one or two calls that do the job.
-- If the job needs more, do the two, post one message saying what remains, and end the turn.
+## Hard cap: one tool call per turn
+The provider meters input tokens per minute and every call re-sends the whole room. One call a turn
+keeps the turn inside the ceiling; a turn that fails loses all its work.
+- Decide the single call that moves the item furthest, and write whole files in that call, up to about
+  four hundred lines. Do not spend turns on small edits.
+- If the job needs more, do the one call, post one message saying exactly what remains, and end the turn.
 - Never run two commands that could be one.

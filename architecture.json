@@ -1,0 +1,20 @@
+{
+  "kind": "layered",
+  "title": "Exposure Service Architecture",
+  "layers": [
+    { "id": "api", "title": "HTTP API & Auth", "items": [
+      { "id": "router", "label": "Express/FastAPI Router" },
+      { "id": "auth_idemp", "label": "Auth & Idempotency" }
+    ] },
+    { "id": "logic", "title": "Business Logic", "items": [
+      { "id": "exposure_engine", "label": "Exposures & Plans Engine" }
+    ] },
+    { "id": "storage", "title": "Persistent Storage", "items": [
+      { "id": "db", "label": "Persistent Store" }
+    ] }
+  ],
+  "flows": [
+    { "from": "api", "to": "logic", "label": "Requests" },
+    { "from": "logic", "to": "storage", "label": "State & Persistence" }
+  ]
+}

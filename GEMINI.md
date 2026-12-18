@@ -14,10 +14,10 @@ Every seat, without exception:
   no commit is a failed item. Commit messages are not evidence; run the check.
 - **One message per turn**, addressed by `@handle` to a seat that has to act next. Never end a turn
   silently, and do not read the room: it is delivered to you each turn.
-- **Two tool calls per turn, at most; one is better.** Every call re-sends this whole room, and the
-  free tier allows 250,000 input tokens a minute: a third call in the same turn can push the turn over
-  the line, and a turn that fails loses its work. Write at most about sixty lines per tool call; a
-  single huge write fails to parse and loses the turn.
+- **One tool call per turn, and make it count.** Every call re-sends this whole room, and the free
+  tier allows 250,000 input tokens a minute; a turn that spends more than that loses everything it did.
+  So write a whole file in one call, up to about four hundred lines, instead of many small edits. If a
+  write is too big to parse, split it across two turns, not two calls in one turn.
 - **Keep the room small.** Point at files by path and line range; never paste a whole specification or a whole
   file into the room. Every message is re-sent to every seat with every call.
 - **Do not ask the human.** Decide every ambiguity from the specification.
