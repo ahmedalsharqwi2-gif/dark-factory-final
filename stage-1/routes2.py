@@ -4,27 +4,43 @@ import os
 def handle_tokens(state, body, role):
     if role != "ops":
         return 403, {"error": {"code": "forbidden", "message": "Forbidden"}}
-    team_id = body.get("team_id")
     new_token = body.get("token")
     day = body.get("day", 0)
     role_type = body.get("role")
-    if not team_id or not new_token:
-        return 422, {"error": {"code": "validation_failed", "message": "Missing team_id or token"}}
-    
-    all_tokens = [state.get("feed_token"), state.get("scanner_token"), state.get("ops_token")]
-    for t in state.get("teams", []):
-        all_tokens.append(t.get("token"))
-    if new_token in all_tokens:
-        return 409, {"error": {"code": "token_taken", "message": "Token already taken"}}
+    team_id = body.get("team_id")
+    if not new_token:
+        return 422, {"error": {"code": "validation_failed", "message": "Missing token"}}
 
-    if role_type == "feed":
+    if role_type == "feed" or team_id == "feed":
+        target_id = "feed"
+    elif role_type == "scanner" or team_id == "scanner":
+        target_id = "scanner"
+    else:
+        if not team_id:
+            return 422, {"error": {"code": "validation_failed", "message": "Missing team_id"}}
+        target_id = team_id
+
+    # Check token uniqueness
+    all_tokens = [
+        ("feed", state.get("feed_token")),
+        ("scanner", state.get("scanner_token")),
+        ("ops", state.get("ops_token")),
+    ]
+    for t in state.get("teams", []):
+        all_tokens.append((t["team_id"], t.get("token")))
+
+    for owner, tok in all_tokens:
+        if tok == new_token and owner != target_id:
+            return 409, {"error": {"code": "token_taken", "message": "Token already taken"}}
+
+    if target_id == "feed":
         state["feed_token"] = new_token
-    elif role_type == "scanner":
+    elif target_id == "scanner":
         state["scanner_token"] = new_token
     else:
         found_team = False
-        for t in state["teams"]:
-            if t["team_id"] == team_id:
+        for t in state.get("teams", []):
+            if t["team_id"] == target_id:
                 t["token"] = new_token
                 found_team = True
                 break
@@ -33,7 +49,7 @@ def handle_tokens(state, body, role):
 
     if day > state.get("highest_day", 0):
         state["highest_day"] = day
-    return 200, {"token": {"team_id": team_id, "day": day}}
+    return 200, {"token": {"team_id": target_id, "day": day}}
 
 def handle_advisories(state, body, role):
     if role != "feed":
