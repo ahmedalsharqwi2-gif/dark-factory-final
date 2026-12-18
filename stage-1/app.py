@@ -102,6 +102,36 @@ class ExposureHandler(BaseHTTPRequestHandler):
                 self.send_json(status, resp)
             return
 
+        elif path.startswith("/deployments/"):
+            dep_id = path.split("/")[2]
+            dep = None
+            for d in state.get("deployments", []):
+                if d["deployment_id"] == dep_id:
+                    dep = d
+                    break
+            if not dep:
+                self.send_error_json(404, "not_found", "Deployment not found")
+                return
+            if role == "team" and dep.get("team_id") != team_id_for_token:
+                self.send_error_json(404, "not_found", "Deployment not found")
+                return
+            elif role not in ("ops", "team"):
+                self.send_error_json(403, "forbidden", "Forbidden")
+                return
+            scan = state.get("scans", {}).get(dep_id, {})
+            packages = scan.get("packages", [])
+            last_scan_day = scan.get("day", None)
+            resp_dep = {
+                "deployment_id": dep["deployment_id"],
+                "team_id": dep["team_id"],
+                "criticality": dep.get("criticality", 3),
+                "windows": dep.get("windows", [0]),
+                "packages": packages,
+                "last_scan_day": last_scan_day
+            }
+            self.send_json(200, {"deployment": resp_dep})
+            return
+
         elif path.startswith("/advisories/"):
             advisory_id = path.split("/")[2]
             if role != "ops":
