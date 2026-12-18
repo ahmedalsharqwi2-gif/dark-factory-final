@@ -3,7 +3,7 @@ Build the Exposure service, stage 1 only. The repository is this working directo
 Deliver stage-1/: the source, a Dockerfile, and a RUN.md that builds and starts the service with no manual steps. Build it to the specification exactly: routes, status codes, error codes, the day rule, and persistence across a restart.
 
 Rules you must follow, they are not optional:
-- Three tool calls per turn. A turn that makes more fails completely.
+- Two tool calls per turn at most; one is better. Every call re-sends the room, and the free tier allows 250k input tokens a minute.
 - Write at most 60 lines per tool call. A single huge write fails to parse and loses the turn.
 - No item is done until its commit hash is in the room and another seat has verified that revision with /tmp/gate.sh /tmp/band-work/final.
 - Post one message per turn. Do not read the room; it is delivered to you.
