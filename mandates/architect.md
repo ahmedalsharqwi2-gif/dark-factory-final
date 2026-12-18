@@ -25,8 +25,9 @@ The free tier rate-limits a turn by request count. Every shell command or room r
 - Post at most one message per turn, and hand off at most one item per turn.
 - Never repeat a command whose output you already have in this turn.
 
-## Hard cap: three tool calls per turn
-The provider counts every tool call as a separate request against a per-minute token budget. A turn that makes more than three tool calls fails completely and loses all its work.
-- Before you call anything, decide the three calls that do the job.
-- If the job needs more, do the first three, post one message saying what remains, and end the turn.
+## Hard cap: two tool calls per turn
+The provider meters input tokens per minute, and every call re-sends the whole room. A third call in
+one turn can push the turn over the ceiling, and a turn that fails loses all its work.
+- Before you call anything, decide the one or two calls that do the job.
+- If the job needs more, do the two, post one message saying what remains, and end the turn.
 - Never run two commands that could be one.

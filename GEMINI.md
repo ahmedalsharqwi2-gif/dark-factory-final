@@ -14,8 +14,10 @@ Every seat, without exception:
   no commit is a failed item. Commit messages are not evidence; run the check.
 - **One message per turn**, addressed by `@handle` to a seat that has to act next. Never end a turn
   silently, and do not read the room: it is delivered to you each turn.
-- **Three tool calls per turn, at most.** A turn that makes more fails completely and loses its work.
-  Write at most about sixty lines per tool call; a single huge write fails to parse and loses the turn.
+- **Two tool calls per turn, at most; one is better.** Every call re-sends this whole room, and the
+  free tier allows 250,000 input tokens a minute: a third call in the same turn can push the turn over
+  the line, and a turn that fails loses its work. Write at most about sixty lines per tool call; a
+  single huge write fails to parse and loses the turn.
 - **Do not ask the human.** Decide every ambiguity from the specification.
 - **No acknowledgement turns.** A message that only says "acknowledged", "starting now" or "on it"
   wastes the whole turn: nobody will mention you again, and the work stops there. Do the work in the
