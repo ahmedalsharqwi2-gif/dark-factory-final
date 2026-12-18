@@ -263,6 +263,51 @@ def handle_exposures(state, query_params, role, team_id_for_token):
 
     return 200, {"exposures": exposures, "has_more": has_more}
 
+def get_open_exposures_at_day(state, target_day=None):
+    if target_day is None:
+        target_day = state.get("highest_day", 0)
+    deployments = state.get("deployments", [])
+    scans = state.get("scans", {})
+    advisories = state.get("advisories", [])
+    exposures = []
+    for dep in deployments:
+        dep_id = dep["deployment_id"]
+        scan = scans.get(dep_id)
+        if not scan:
+            continue
+        scan_day = scan.get("day", 0)
+        for pkg in scan.get("packages", []):
+            pkg_name = pkg["package"]
+            pkg_ver = pkg["version"]
+            for adv in advisories:
+                if adv["package"] == pkg_name:
+                    if version_in_any_ranges(pkg_ver, adv["ranges"]):
+                        opened_day = max(adv.get("published_day", 0), scan_day)
+                        severity = adv.get("severity", 0)
+                        fix_by = compute_fix_by(opened_day, severity)
+                        exploited = adv.get("exploited_day") is not None and adv["exploited_day"] <= target_day
+                        overdue = target_day > fix_by
+                        
+                        crit = dep.get("criticality", 3)
+                        expl_mult = 10 if (adv.get("exploited_day") is not None and adv["exploited_day"] <= target_day) else 1
+                        over_mult = 5 if target_day > fix_by else 1
+                        weight = crit * severity * expl_mult * over_mult
+                        
+                        exposures.append({
+                            "deployment_id": dep_id,
+                            "advisory_id": adv["advisory_id"],
+                            "package": pkg_name,
+                            "version": pkg_ver,
+                            "opened_day": opened_day,
+                            "fix_by": fix_by,
+                            "exploited": exploited,
+                            "overdue": overdue,
+                            "weight": weight,
+                            "dep": dep,
+                            "adv": adv
+                        })
+    return exposures
+
 def handle_plans(state, body, role):
     if role != "ops":
         return 403, {"error": {"code": "forbidden", "message": "Forbidden"}}
@@ -272,7 +317,49 @@ def handle_plans(state, body, role):
     for p in plans:
         if p["day"] == day:
             return 409, {"error": {"code": "already_planned", "message": "Already planned"}}
-    plan = {"day": day, "slots": slots, "upgrades": []}
+
+    exposures = get_open_exposures_at_day(state, day)
+    valid_exps = []
+    for e in exposures:
+        windows = e["dep"].get("windows", [0])
+        if (day % 7) in windows:
+            pkg_name = e["package"]
+            cur_ver = e["version"]
+            adv = e["adv"]
+            releases = [r["version"] for r in state.get("releases", []) if r["package"] == pkg_name]
+            releases.sort(key=parse_version)
+            closing_ver = None
+            for rv in releases:
+                if version_lt(cur_ver, rv):
+                    outside_all = True
+                    for rng in adv["ranges"]:
+                        if version_in_range(rv, rng):
+                            outside_all = False
+                            break
+                    if outside_all:
+                        closing_ver = rv
+                        break
+            if closing_ver:
+                e["closing_version"] = closing_ver
+                valid_exps.append(e)
+
+    valid_exps.sort(key=lambda x: (-x["weight"], x["deployment_id"], x["advisory_id"]))
+
+    upgrades = []
+    upgraded_pairs = set()
+    for e in valid_exps:
+        if len(upgrades) >= slots:
+            break
+        pair = (e["deployment_id"], e["package"])
+        if pair not in upgraded_pairs:
+            upgraded_pairs.add(pair)
+            upgrades.append({
+                "deployment_id": e["deployment_id"],
+                "package": e["package"],
+                "version": e["closing_version"]
+            })
+
+    plan = {"day": day, "slots": slots, "upgrades": upgrades}
     plans.append(plan)
     if day > state.get("highest_day", 0):
         state["highest_day"] = day
@@ -282,10 +369,16 @@ def handle_summary(state, role):
     if role != "ops":
         return 403, {"error": {"code": "forbidden", "message": "Forbidden"}}
     highest_day = state.get("highest_day", 0)
+    exposures = get_open_exposures_at_day(state, highest_day)
+    open_exposures_count = len(exposures)
+    overdue_count = sum(1 for e in exposures if e["overdue"])
+    exploited_open_count = sum(1 for e in exposures if e["adv"].get("exploited_day") is not None)
+    total_risk = sum(e["weight"] for e in exposures)
+
     return 200, {
         "day": highest_day,
-        "open_exposures": 0,
-        "overdue": 0,
-        "exploited_open": 0,
-        "risk": 0
+        "open_exposures": open_exposures_count,
+        "overdue": overdue_count,
+        "exploited_open": exploited_open_count,
+        "risk": total_risk
     }
