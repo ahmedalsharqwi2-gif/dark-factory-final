@@ -67,7 +67,7 @@ class ExposureHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split("?")[0]
         content_length = int(self.headers.get("Content-Length", 0))
-        body_data = self.wfile.read(content_length) if content_length > 0 else b""
+        body_data = self.rfile.read(content_length) if content_length > 0 else b""
         try:
             body = json.loads(body_data.decode("utf-8")) if body_data else {}
         except Exception:
