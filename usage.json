@@ -1,5 +1,15 @@
 {
   "workspace": "/tmp/band-work/final",
-  "sessions": 0,
-  "models": {}
+  "sessions": 30,
+  "models": {
+    "gemini-3.5-flash-lite": {
+      "provider": "google-ai-studio-free-tier",
+      "tokens_total": 11578288,
+      "cost_usd": 0
+    }
+  },
+  "list_price_equivalent_usd": 1.24,
+  "measured_at": "2026-12-18T15:02:00+02:00",
+  "source": "band usage agents: the session ledger on the machine that ran this factory (30 sessions, 11578288 tokens, $1.24 at the tool's list-price catalog). Spend is zero: every seat ran on a free-tier Google AI Studio key. The harness `usage` command reads Claude Code and Codex session logs only and reports 0 sessions here because all three seats run Gemini CLI over Band's ACP transport; this file carries the measured numbers from the tool that does see those sessions.",
+  "note": "The ledger reports one total per session, not an input/output split, so no split is invented here."
 }
