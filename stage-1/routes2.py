@@ -215,6 +215,7 @@ def handle_exposures(state, query_params, role, team_id_for_token):
     scans = state.get("scans", {})
     advisories = state.get("advisories", [])
     highest_day = state.get("highest_day", 0)
+    exposures_store = state.setdefault("exposures_store", {})
 
     target_deps = [d for d in deployments if d["deployment_id"] in my_dep_ids]
     if req_dep_id:
@@ -232,9 +233,18 @@ def handle_exposures(state, query_params, role, team_id_for_token):
             for adv in advisories:
                 if adv["package"] == pkg_name:
                     if version_in_any_ranges(pkg_ver, adv["ranges"]):
-                        opened_day = max(adv.get("published_day", 0), scan_day)
-                        severity = adv.get("severity", 0)
-                        fix_by = compute_fix_by(opened_day, severity)
+                        exp_key = f"{dep_id}:{adv['advisory_id']}"
+                        if exp_key in exposures_store:
+                            opened_day = exposures_store[exp_key]["opened_day"]
+                            fix_by = exposures_store[exp_key]["fix_by"]
+                        else:
+                            opened_day = max(adv.get("published_day", 0), scan_day)
+                            severity = adv.get("severity", 0)
+                            fix_by = compute_fix_by(opened_day, severity)
+                            exposures_store[exp_key] = {
+                                "opened_day": opened_day,
+                                "fix_by": fix_by
+                            }
                         exploited = adv.get("exploited_day") is not None
                         overdue = highest_day > fix_by
                         exposures.append({
@@ -269,6 +279,7 @@ def get_open_exposures_at_day(state, target_day=None):
     deployments = state.get("deployments", [])
     scans = state.get("scans", {})
     advisories = state.get("advisories", [])
+    exposures_store = state.setdefault("exposures_store", {})
     exposures = []
     for dep in deployments:
         dep_id = dep["deployment_id"]
@@ -282,9 +293,18 @@ def get_open_exposures_at_day(state, target_day=None):
             for adv in advisories:
                 if adv["package"] == pkg_name:
                     if version_in_any_ranges(pkg_ver, adv["ranges"]):
-                        opened_day = max(adv.get("published_day", 0), scan_day)
-                        severity = adv.get("severity", 0)
-                        fix_by = compute_fix_by(opened_day, severity)
+                        exp_key = f"{dep_id}:{adv['advisory_id']}"
+                        if exp_key in exposures_store:
+                            opened_day = exposures_store[exp_key]["opened_day"]
+                            fix_by = exposures_store[exp_key]["fix_by"]
+                        else:
+                            opened_day = max(adv.get("published_day", 0), scan_day)
+                            severity = adv.get("severity", 0)
+                            fix_by = compute_fix_by(opened_day, severity)
+                            exposures_store[exp_key] = {
+                                "opened_day": opened_day,
+                                "fix_by": fix_by
+                            }
                         exploited = adv.get("exploited_day") is not None and adv["exploited_day"] <= target_day
                         overdue = target_day > fix_by
                         
