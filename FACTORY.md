@@ -107,3 +107,14 @@ tried; none of them removes the ceiling. Progress is real but it arrives one or 
 
 The mandates carry the two rules that came out of this: one tool call per turn, and write a whole file
 in that call rather than many small edits. They reduce the failures; they do not remove the ceiling.
+
+## How room.json was produced
+
+The room transcript in `room.json` is every message of room `07a9f2fd-fa76-4edf-b586-3591f55c53c5`,
+946 of them, pulled from Band's own messages API (`/api/v1/me/chats/<id>/messages`, every page of the
+cursor) and wrapped the way the console's export wraps them: `exportedAt`, `filters`, `messages`, `room`,
+`scope: "full"`. Every message is unchanged from the API (id, content, insertedAt, messageType, metadata,
+senderId, senderName, senderType). The wrapper fields and `threadId` are the only synthesized parts:
+the API returns no thread id, so `threadId` is null. The console's own "Download full session" could not
+be used from the machine that ran this factory — the item is a submenu that never opens, and the browser
+that serves it is remote — so this is the platform's data in the console's shape, not a hand-written log.
