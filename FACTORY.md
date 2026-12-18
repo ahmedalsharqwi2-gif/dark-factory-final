@@ -79,4 +79,28 @@ factory on free keys, and it is visible in the room.
 
 ## Where it stands
 
-Filled in from the final run: see the room transcript in `room.json` for the exact sequence.
+Honest numbers, from the final run in room `07a9f2fd` on 18 December 2026, against the official
+harness (`python -m harness run --track exposure --stage 1 --base-url ...`):
+
+- **1 of the 8 stage-1 checks passes.** `GET /health` answers 200, `POST /_test/reset` answers 204 and
+  clears state, and `POST /releases` answers `401 unauthenticated` with the specified error body.
+- The rest fail with 404 on routes the band had not written when the free-tier ceiling stopped it:
+  `POST /advisories`, `POST /advisories/{id}/exploited`, `POST /deployments/{id}/changes`,
+  `POST /deployments/{id}/scans`, `POST /plans`, `GET /exposures`, `GET /summary`, and
+  `POST /tokens` answers 422 where the specification wants a new feed token.
+- The commits are real and each one was checked with the gate script before it was accepted. The
+  Auditor rejected the first revision (`self.wfile.read` instead of `self.rfile.read`) with the exact
+  traceback and the failing request; the fix came back through the room and was re-verified.
+
+### What limits it
+
+Not money: the seats run on free-tier API keys, so the bill is zero. The limit is metering. The free
+tier allows 250,000 input tokens a minute per project, and Band sends its ~40 KB operator briefing and
+the room with every call, so one call costs 60-80k tokens. A seat that makes more than two or three
+calls in a turn goes over the ceiling, the turn fails, and the room message that started it stays
+pending: Band will not deliver it again, so the seat sits idle until the operator posts a neutral
+resume message. Three separate projects, a fresh room, a fresh session and one-minute pacing were all
+tried; none of them removes the ceiling. Progress is real but it arrives one or two files per resume.
+
+The mandates carry the two rules that came out of this: one tool call per turn, and write a whole file
+in that call rather than many small edits. They reduce the failures; they do not remove the ceiling.
