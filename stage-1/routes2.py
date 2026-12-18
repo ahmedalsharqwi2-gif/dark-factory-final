@@ -142,22 +142,126 @@ def handle_deployment_scans(state, dep_id, body, role):
         state["highest_day"] = day
     return 200, {"scan": {"deployment_id": dep_id, "day": day, "packages": packages}}
 
+def parse_version(v_str):
+    if not v_str:
+        return (0, 0, 0)
+    try:
+        parts = [int(x) for x in v_str.split(".")]
+        while len(parts) < 3:
+            parts.append(0)
+        return tuple(parts[:3])
+    except Exception:
+        return (0, 0, 0)
+
+def version_gte(v1, v2):
+    return parse_version(v1) >= parse_version(v2)
+
+def version_lt(v1, v2):
+    return parse_version(v1) < parse_version(v2)
+
+def version_in_range(v, rng):
+    intro = rng.get("introduced")
+    fixed = rng.get("fixed")
+    if intro is not None and not version_gte(v, intro):
+        return False
+    if fixed is not None and not version_lt(v, fixed):
+        return False
+    return True
+
+def version_in_any_ranges(v, ranges):
+    for rng in ranges:
+        if version_in_range(v, rng):
+            return True
+    return False
+
+def compute_fix_by(opened_day, severity):
+    if severity >= 90:
+        return opened_day + 7
+    elif severity >= 70:
+        return opened_day + 30
+    elif severity >= 40:
+        return opened_day + 90
+    else:
+        return opened_day + 180
+
 def handle_exposures(state, query_params, role, team_id_for_token):
-    # GET /exposures
-    # Return open exposures
-    # If role == "team", filter by their deployments only. If team doesn't own deployment -> 404.
-    # Optional query params: deployment_id, limit, after
     deployments = state.get("deployments", [])
+    my_dep_ids = {d["deployment_id"] for d in deployments}
     if role == "team":
         my_dep_ids = {d["deployment_id"] for d in deployments if d["team_id"] == team_id_for_token}
-        if "deployment_id" in query_params and query_params["deployment_id"] not in my_dep_ids:
+
+    req_dep_id = query_params.get("deployment_id")
+    if req_dep_id:
+        if req_dep_id not in my_dep_ids:
             return 404, {"error": {"code": "not_found", "message": "Deployment not found"}}
-    
-    # Compute exposures based on current state (releases, advisories, scans, deployments)
-    # Return exposures sorted by deployment_id, then advisory_id
+
+    limit = 100
+    if "limit" in query_params:
+        try:
+            limit = int(query_params["limit"])
+            if limit < 1 or limit > 500:
+                return 422, {"error": {"code": "validation_failed", "message": "Invalid limit"}}
+        except Exception:
+            return 422, {"error": {"code": "validation_failed", "message": "Invalid limit"}}
+
+    after = query_params.get("after")
+    after_dep, after_adv = None, None
+    if after:
+        if "/" not in after:
+            return 422, {"error": {"code": "validation_failed", "message": "Invalid after format"}}
+        after_dep, after_adv = after.split("/", 1)
+
     exposures = []
-    # Simplified exposure calculation for stub/routing
-    return 200, {"exposures": exposures, "has_more": False}
+    scans = state.get("scans", {})
+    advisories = state.get("advisories", [])
+    highest_day = state.get("highest_day", 0)
+
+    target_deps = [d for d in deployments if d["deployment_id"] in my_dep_ids]
+    if req_dep_id:
+        target_deps = [d for d in target_deps if d["deployment_id"] == req_dep_id]
+
+    for dep in target_deps:
+        dep_id = dep["deployment_id"]
+        scan = scans.get(dep_id)
+        if not scan:
+            continue
+        scan_day = scan.get("day", 0)
+        for pkg in scan.get("packages", []):
+            pkg_name = pkg["package"]
+            pkg_ver = pkg["version"]
+            for adv in advisories:
+                if adv["package"] == pkg_name:
+                    if version_in_any_ranges(pkg_ver, adv["ranges"]):
+                        opened_day = max(adv.get("published_day", 0), scan_day)
+                        severity = adv.get("severity", 0)
+                        fix_by = compute_fix_by(opened_day, severity)
+                        exploited = adv.get("exploited_day") is not None
+                        overdue = highest_day > fix_by
+                        exposures.append({
+                            "deployment_id": dep_id,
+                            "advisory_id": adv["advisory_id"],
+                            "package": pkg_name,
+                            "version": pkg_ver,
+                            "opened_day": opened_day,
+                            "fix_by": fix_by,
+                            "exploited": exploited,
+                            "overdue": overdue
+                        })
+
+    exposures.sort(key=lambda x: (x["deployment_id"], x["advisory_id"]))
+
+    if after_dep is not None:
+        filtered = []
+        for e in exposures:
+            if (e["deployment_id"], e["advisory_id"]) > (after_dep, after_adv):
+                filtered.append(e)
+        exposures = filtered
+
+    has_more = len(exposures) > limit
+    if has_more:
+        exposures = exposures[:limit]
+
+    return 200, {"exposures": exposures, "has_more": has_more}
 
 def handle_plans(state, body, role):
     if role != "ops":
