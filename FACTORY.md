@@ -121,8 +121,9 @@ that serves it is remote — so this is the platform's data in the console's sha
 
 ### usage.json
 
-`usage.json` is present but empty (`sessions: 0`): the harness's `usage` command reads Claude Code and
-Codex session logs only, and all three seats here run Gemini CLI through Band's ACP transport. The guide's
-rule for a seat on another harness applies: the model, the provider and the metering are reported above
-(`gemini-3.5-flash-lite`, Google free-tier API keys, three projects, zero spend, and the measured
-250k-token/minute ceiling).
+`usage.json` carries the numbers the tool that can see these sessions reports: **30 sessions, 11,578,288 tokens,
+$0.00 spent**, measured with `band usage agents` on the machine that ran the factory on 18 December 2026
+(the tool's list-price equivalent of those tokens is $1.24; the seats were on free-tier keys, so the spend is
+zero). The harness's own `usage` command reads Claude Code and Codex session logs only and reports 0 sessions
+here, because all three seats run Gemini CLI over Band's ACP transport. The ledger reports one total per
+session, not an input/output split, so none is invented.
