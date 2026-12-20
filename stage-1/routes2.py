@@ -137,6 +137,11 @@ def handle_deployment_scans(state, dep_id, body, role):
     dep_exists = any(d["deployment_id"] == dep_id for d in state.get("deployments", []))
     if not dep_exists:
         return 404, {"error": {"code": "not_found", "message": "Deployment not found"}}
+    runs = state.setdefault("first_run", {}).setdefault(dep_id, {})
+    for pkg in packages:
+        cur = runs.get(pkg["package"])
+        if cur is None or cur.get("version") != pkg["version"]:
+            runs[pkg["package"]] = {"version": pkg["version"], "day": day}
     state.setdefault("scans", {})[dep_id] = {"day": day, "packages": packages}
     if day > state.get("highest_day", 0):
         state["highest_day"] = day
@@ -232,7 +237,9 @@ def handle_exposures(state, query_params, role, team_id_for_token):
             for adv in advisories:
                 if adv["package"] == pkg_name:
                     if version_in_any_ranges(pkg_ver, adv["ranges"]):
-                        opened_day = max(adv.get("published_day", 0), scan_day)
+                        run = state.get("first_run", {}).get(dep_id, {}).get(pkg_name, {})
+                        running_day = run.get("day", scan_day) if run.get("version") == pkg_ver else scan_day
+                        opened_day = max(adv.get("published_day", 0), running_day)
                         severity = adv.get("severity", 0)
                         fix_by = compute_fix_by(opened_day, severity)
                         exploited = adv.get("exploited_day") is not None
@@ -282,7 +289,9 @@ def get_open_exposures_at_day(state, target_day=None):
             for adv in advisories:
                 if adv["package"] == pkg_name:
                     if version_in_any_ranges(pkg_ver, adv["ranges"]):
-                        opened_day = max(adv.get("published_day", 0), scan_day)
+                        run = state.get("first_run", {}).get(dep_id, {}).get(pkg_name, {})
+                        running_day = run.get("day", scan_day) if run.get("version") == pkg_ver else scan_day
+                        opened_day = max(adv.get("published_day", 0), running_day)
                         severity = adv.get("severity", 0)
                         fix_by = compute_fix_by(opened_day, severity)
                         exploited = adv.get("exploited_day") is not None and adv["exploited_day"] <= target_day
